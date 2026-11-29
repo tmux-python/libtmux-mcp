@@ -6,6 +6,11 @@
 _Notes on upcoming releases will be added here_
 <!-- END PLACEHOLDER - ADD NEW CHANGELOG ENTRIES BELOW THIS LINE -->
 
+CI checks the MCP package, documentation, tests and build helpers with ty on Python
+3.11 and 3.15. MCP command calls use libtmux’s shared command interface and retain
+the original server, session, window or pane.
+([#164](https://github.com/tmux-python/libtmux-mcp/pull/164))
+
 ### Breaking changes
 
 **Python 3.11 is the minimum**

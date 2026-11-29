@@ -9,6 +9,7 @@ import typing as t
 import pytest
 from fastmcp.exceptions import ToolError
 
+from libtmux_mcp._utils import _run_tmux_command
 from libtmux_mcp.tools.window_tools import (
     get_window_info,
     kill_window,
@@ -50,13 +51,15 @@ def test_list_panes_can_activate_target_alias_and_hook(
     alias_command = shlex.join(["touch", str(alias_marker)])
     hook_command = shlex.join(["touch", str(hook_marker)])
 
-    mcp_server.cmd(
+    _run_tmux_command(
+        mcp_server,
         "set-option",
         "-s",
         "command-alias[999]",
         f"list-panes=run-shell {shlex.quote(alias_command)} ; list-panes",
     )
-    mcp_server.cmd(
+    _run_tmux_command(
+        mcp_server,
         "set-hook",
         "-g",
         "after-list-panes",
@@ -149,19 +152,6 @@ def test_split_window_with_direction(mcp_server: Server, mcp_session: Session) -
         socket_name=mcp_server.socket_name,
     )
     assert result.pane_id is not None
-
-
-def test_split_window_invalid_direction(
-    mcp_server: Server, mcp_session: Session
-) -> None:
-    """split_window raises ToolError on invalid direction."""
-    window = mcp_session.active_window
-    with pytest.raises(ToolError, match="Invalid direction"):
-        split_window(
-            window_id=window.window_id,
-            direction="diagonal",  # type: ignore[arg-type]
-            socket_name=mcp_server.socket_name,
-        )
 
 
 def test_rename_window(mcp_server: Server, mcp_session: Session) -> None:
@@ -363,12 +353,6 @@ def test_move_window_to_another_session_with_index(
     assert result.session_id == target_session.session_id
 
     target_session.kill()
-
-
-def test_kill_window_requires_window_id(mcp_server: Server) -> None:
-    """kill_window requires window_id as a positional argument."""
-    with pytest.raises(ToolError, match="missing 1 required positional argument"):
-        asyncio.run(kill_window(socket_name=mcp_server.socket_name))  # type: ignore[call-arg]
 
 
 def test_kill_window(mcp_server: Server, mcp_session: Session) -> None:

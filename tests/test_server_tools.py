@@ -9,6 +9,7 @@ import typing as t
 
 import pytest
 
+from libtmux_mcp._utils import _run_tmux_command
 from libtmux_mcp.tools.server_tools import (
     create_session,
     get_server_info,
@@ -163,8 +164,8 @@ def test_create_session_environment_accepts_json_string(
     # Verify the environment variable was actually applied on the
     # tmux server — this is the end-to-end contract, not just
     # "doesn't raise".
-    show_env = mcp_server.cmd(
-        "show-environment", "-t", session_name, "LIBTMUX_MCP_TEST"
+    show_env = _run_tmux_command(
+        mcp_server, "show-environment", "-t", session_name, "LIBTMUX_MCP_TEST"
     )
     assert any("LIBTMUX_MCP_TEST=hello" in line for line in show_env.stdout)
 
@@ -424,13 +425,13 @@ def test_list_servers_extra_socket_paths_surfaces_custom_path(
     """
     from libtmux_mcp.models import ServerInfo
 
-    monkeypatch.setenv("TMUX_TMPDIR", str(tmp_path))
     fixture_socket = (
-        pathlib.Path("/tmp")
+        pathlib.Path(os.environ.get("TMUX_TMPDIR", "/tmp"))
         / f"tmux-{os.geteuid()}"
         / (mcp_server.socket_name or "default")
     )
     assert fixture_socket.is_socket(), "fixture socket must exist for the test"
+    monkeypatch.setenv("TMUX_TMPDIR", str(tmp_path))
 
     results = list_servers(extra_socket_paths=[str(fixture_socket)])
 

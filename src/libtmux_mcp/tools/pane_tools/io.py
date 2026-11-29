@@ -468,7 +468,7 @@ async def run_command(
     # join_wrapped keeps the per-call markers on one logical row so the
     # filter's exact-marker match survives a wide prompt; it also strips
     # sync fragments that still wrap across rows.
-    raw_lines = await asyncio.to_thread(pane.capture_pane, join_wrapped=True)
+    raw_lines = await asyncio.to_thread(lambda: pane.capture_pane(join_wrapped=True))
     visible_lines = _filter_run_command_internal_lines(
         raw_lines,
         channel=channel,

@@ -30,6 +30,7 @@ from mcp_types.version import MODERN_PROTOCOL_VERSIONS
 
 if t.TYPE_CHECKING:
     from fastmcp import Context
+    from libtmux.common import CmdMixin, tmux_cmd
     from libtmux.pane import Pane
     from libtmux.session import Session
     from libtmux.window import Window
@@ -37,6 +38,11 @@ if t.TYPE_CHECKING:
     from libtmux_mcp.models import PaneInfo, SessionInfo, WindowInfo
 
 logger = logging.getLogger(__name__)
+
+
+def _run_tmux_command(receiver: CmdMixin, command: str, *arguments: str) -> tmux_cmd:
+    """Execute an argument vector on its original tmux object and socket."""
+    return receiver.cmd(command, *arguments)
 
 
 class ExpectedToolError(ToolError):
@@ -248,7 +254,8 @@ def _effective_socket_path(server: Server) -> str | None:
     # because the server may be down, the format may be unsupported on
     # ancient tmux, or permissions may deny the call.
     try:
-        resolved = server.cmd(
+        resolved = _run_tmux_command(
+            server,
             "display-message",
             "-p",
             "#{socket_path}",
@@ -473,8 +480,8 @@ def _escape_tmux_format(value: str) -> str:
     """
 
     def escape_run(match: re.Match[str]) -> str:
-        run, bracket = match.group(1), match.group(2)
-        return f"{run}{bracket}" if bracket else run * 2
+        matched = match.group()
+        return matched if matched.endswith("[") else matched * 2
 
     return _TMUX_HASH_RUN.sub(escape_run, value)
 
@@ -1151,7 +1158,7 @@ def handle_tool_errors(
         except ToolError:
             raise
         except Exception as e:
-            raise _map_exception_to_tool_error(fn.__name__, e) from e
+            raise _map_exception_to_tool_error(wrapper.__name__, e) from e
 
     return wrapper
 
@@ -1180,7 +1187,7 @@ def handle_tool_errors_async(
         except ToolError:
             raise
         except Exception as e:
-            raise _map_exception_to_tool_error(fn.__name__, e) from e
+            raise _map_exception_to_tool_error(wrapper.__name__, e) from e
 
     return wrapper
 
@@ -1190,7 +1197,7 @@ _CONFIRM_KEY = "confirm"
 
 
 def _tmux_identity(
-    target: Server | Session | Window | Pane,
+    target: CmdMixin,
     id_format: str = "",
 ) -> str:
     """Return an identity for ``target`` that survives a tmux server restart.

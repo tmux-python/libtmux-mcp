@@ -352,7 +352,7 @@ _RESPONSE_LIMITED_TOOLS = [
 
 
 @contextlib.asynccontextmanager
-async def _lifespan(_app: FastMCP) -> t.AsyncIterator[None]:
+async def _lifespan(_app: FastMCP) -> t.AsyncGenerator[None, None]:
     """FastMCP lifespan: fail-fast startup + deterministic cache cleanup.
 
     Startup

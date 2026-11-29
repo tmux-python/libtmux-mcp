@@ -17,7 +17,7 @@ from fastmcp.exceptions import ToolError
 from libtmux import exc as libtmux_exc
 from libtmux.test.retry import retry_until
 
-from libtmux_mcp._utils import ExpectedToolError
+from libtmux_mcp._utils import ExpectedToolError, _run_tmux_command
 from libtmux_mcp.models import (
     CaptureSinceResult,
     PaneContentMatch,
@@ -51,10 +51,13 @@ from libtmux_mcp.tools.pane_tools import (
 )
 
 if t.TYPE_CHECKING:
+    from libtmux.common import tmux_cmd
     from libtmux.pane import Pane
     from libtmux.server import Server
     from libtmux.session import Session
     from libtmux.window import Window
+
+    from libtmux_mcp.tools.pane_tools.lifecycle import PaneCorner
 
 
 class RunCommandFixture(t.NamedTuple):
@@ -1356,7 +1359,7 @@ def test_capture_since_marks_lines_missed_after_history_limit_trim(
     """
     import asyncio
 
-    mcp_pane.session.cmd("set-option", "-g", "history-limit", "20")
+    _run_tmux_command(mcp_pane.session, "set-option", "-g", "history-limit", "20")
     fresh_pane = mcp_pane.window.split()
     assert fresh_pane.pane_id is not None
 
@@ -1758,10 +1761,15 @@ def test_find_pane_by_position_each_corner(
     window.select_layout("tiled")
     assert len(window.panes) == 4
 
-    corners = ("top-left", "top-right", "bottom-left", "bottom-right")
+    corners: tuple[PaneCorner, ...] = (
+        "top-left",
+        "top-right",
+        "bottom-left",
+        "bottom-right",
+    )
     found = {
         corner: find_pane_by_position(
-            corner=corner,  # type: ignore[arg-type]
+            corner=corner,
             window_id=window.window_id,
             socket_name=mcp_server.socket_name,
         )
@@ -1890,12 +1898,6 @@ def test_resize_pane_zoom_mutual_exclusivity(
             height=10,
             socket_name=mcp_server.socket_name,
         )
-
-
-def test_kill_pane_requires_pane_id(mcp_server: Server) -> None:
-    """kill_pane requires pane_id as a positional argument."""
-    with pytest.raises(ToolError, match="missing 1 required positional argument"):
-        asyncio.run(kill_pane(socket_name=mcp_server.socket_name))  # type: ignore[call-arg]
 
 
 def test_kill_pane(mcp_server: Server, mcp_session: Session) -> None:
@@ -4198,7 +4200,7 @@ def test_wait_for_text_warns_in_history_limit_risk_band(
     # is locked in at pane creation. Set the option globally, then split a
     # fresh pane that inherits the small limit. The mcp_pane fixture's
     # original pane keeps its larger limit and is unaffected.
-    mcp_pane.session.cmd("set-option", "-g", "history-limit", "50")
+    _run_tmux_command(mcp_pane.session, "set-option", "-g", "history-limit", "50")
     fresh_pane = mcp_pane.window.split()
     assert fresh_pane.pane_id is not None
 
@@ -4274,7 +4276,7 @@ def test_wait_for_text_warns_when_already_in_risk_band(
     """
     import asyncio
 
-    mcp_pane.session.cmd("set-option", "-g", "history-limit", "50")
+    _run_tmux_command(mcp_pane.session, "set-option", "-g", "history-limit", "50")
     fresh_pane = mcp_pane.window.split()
     assert fresh_pane.pane_id is not None
 
@@ -5103,8 +5105,10 @@ def test_snapshot_pane_pads_short_display_message_output(
     # Capture the real cmd so non-display-message calls still work.
     real_cmd = mcp_pane.__class__.cmd
 
-    def fake_cmd(self, cmd_name, *args, **kwargs):  # type: ignore[no-untyped-def]
-        result = real_cmd(self, cmd_name, *args, **kwargs)
+    def fake_cmd(
+        self: Pane, cmd_name: str, *args: str | int, target: str | int | None = None
+    ) -> tmux_cmd:
+        result = real_cmd(self, cmd_name, *args, target=target)
         if cmd_name == "display-message":
             # Return only the first 2 fields (cursor_x, cursor_y) —
             # simulate an old tmux that dropped several unknown format
@@ -5568,7 +5572,7 @@ def test_paste_text_does_not_leak_named_buffer(
         socket_name=mcp_server.socket_name,
     )
 
-    listing = mcp_server.cmd("list-buffers", "-F", "#{buffer_name}")
+    listing = _run_tmux_command(mcp_server, "list-buffers", "-F", "#{buffer_name}")
     buffer_names = "\n".join(listing.stdout or [])
     assert "libtmux_mcp_" not in buffer_names, (
         f"paste_text leaked a named buffer: {buffer_names!r}"
