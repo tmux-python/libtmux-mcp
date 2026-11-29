@@ -28,6 +28,7 @@ from libtmux_mcp._utils import (
     _get_server,
     _invalidate_server,
     _prepare_start_directory,
+    _run_tmux_command,
     _serialize_session,
     _tmux_identity,
     handle_tool_errors,
@@ -216,7 +217,7 @@ def get_server_info(socket_name: str | None = None) -> ServerInfo:
     alive = server.is_alive()
     version: str | None = None
     try:
-        result = server.cmd("display-message", "-p", "#{version}")
+        result = _run_tmux_command(server, "display-message", "-p", "#{version}")
         version = result.stdout[0] if result.stdout else None
     except Exception as err:
         # Best-effort — tmux ancient versions lack ``#{version}``,
@@ -286,7 +287,7 @@ def _probe_server_by_path(socket_path: pathlib.Path) -> ServerInfo | None:
         return None
     version: str | None = None
     try:
-        result = server.cmd("display-message", "-p", "#{version}")
+        result = _run_tmux_command(server, "display-message", "-p", "#{version}")
         version = result.stdout[0] if result.stdout else None
     except Exception as err:
         logger.debug("probe %s: version query raised %s", socket_path, err)

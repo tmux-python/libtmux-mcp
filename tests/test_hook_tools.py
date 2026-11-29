@@ -7,10 +7,12 @@ import typing as t
 import pytest
 from fastmcp.exceptions import ToolError
 
+from libtmux_mcp._utils import _run_tmux_command
 from libtmux_mcp.models import HookListResult
 from libtmux_mcp.tools.hook_tools import show_hook, show_hooks
 
 if t.TYPE_CHECKING:
+    from libtmux.common import CmdMixin
     from libtmux.server import Server
     from libtmux.session import Session
 
@@ -114,7 +116,9 @@ def test_show_hooks_surfaces_globally_set_pane_hook(
     ``show_hooks(scope='server')`` enumerate both trees so the
     invariant ``show_hook ⊆ show_hooks`` holds for every scope.
     """
-    mcp_server.cmd("set-hook", "-g", "pane-focus-in", "display-message xfail_probe")
+    _run_tmux_command(
+        mcp_server, "set-hook", "-g", "pane-focus-in", "display-message xfail_probe"
+    )
     try:
         singular = show_hook(
             hook_name="pane-focus-in",
@@ -139,12 +143,12 @@ def test_show_hooks_surfaces_globally_set_pane_hook(
             f"but show_hook found pane-focus-in — inconsistency."
         )
     finally:
-        mcp_server.cmd("set-hook", "-g", "-u", "pane-focus-in")
+        _run_tmux_command(mcp_server, "set-hook", "-g", "-u", "pane-focus-in")
     _ = mcp_session  # session fixture ensures the server has a usable target
 
 
 def test_tmux_splits_global_hooks_across_session_and_window_trees(
-    mcp_server: Server, mcp_session: Session
+    mcp_server: CmdMixin, mcp_session: Session
 ) -> None:
     """Document tmux's two-tree model for ``set-hook -g`` storage.
 

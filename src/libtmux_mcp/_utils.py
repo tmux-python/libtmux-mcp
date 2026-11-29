@@ -30,6 +30,7 @@ from mcp_types.version import MODERN_PROTOCOL_VERSIONS
 
 if t.TYPE_CHECKING:
     from fastmcp import Context
+    from libtmux.common import CmdMixin, tmux_cmd
     from libtmux.pane import Pane
     from libtmux.session import Session
     from libtmux.window import Window
@@ -37,6 +38,11 @@ if t.TYPE_CHECKING:
     from libtmux_mcp.models import PaneInfo, SessionInfo, WindowInfo
 
 logger = logging.getLogger(__name__)
+
+
+def _run_tmux_command(receiver: CmdMixin, command: str, *arguments: str) -> tmux_cmd:
+    """Execute an argument vector on its original tmux object and socket."""
+    return receiver.cmd(command, *arguments)
 
 
 class ExpectedToolError(ToolError):
@@ -248,7 +254,8 @@ def _effective_socket_path(server: Server) -> str | None:
     # because the server may be down, the format may be unsupported on
     # ancient tmux, or permissions may deny the call.
     try:
-        resolved = server.cmd(
+        resolved = _run_tmux_command(
+            server,
             "display-message",
             "-p",
             "#{socket_path}",
@@ -1190,7 +1197,7 @@ _CONFIRM_KEY = "confirm"
 
 
 def _tmux_identity(
-    target: Server | Session | Window | Pane,
+    target: CmdMixin,
     id_format: str = "",
 ) -> str:
     """Return an identity for ``target`` that survives a tmux server restart.

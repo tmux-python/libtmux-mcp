@@ -17,7 +17,7 @@ from fastmcp.exceptions import ToolError
 from libtmux import exc as libtmux_exc
 from libtmux.test.retry import retry_until
 
-from libtmux_mcp._utils import ExpectedToolError
+from libtmux_mcp._utils import ExpectedToolError, _run_tmux_command
 from libtmux_mcp.models import (
     CaptureSinceResult,
     PaneContentMatch,
@@ -1359,7 +1359,7 @@ def test_capture_since_marks_lines_missed_after_history_limit_trim(
     """
     import asyncio
 
-    mcp_pane.session.cmd("set-option", "-g", "history-limit", "20")
+    _run_tmux_command(mcp_pane.session, "set-option", "-g", "history-limit", "20")
     fresh_pane = mcp_pane.window.split()
     assert fresh_pane.pane_id is not None
 
@@ -4200,7 +4200,7 @@ def test_wait_for_text_warns_in_history_limit_risk_band(
     # is locked in at pane creation. Set the option globally, then split a
     # fresh pane that inherits the small limit. The mcp_pane fixture's
     # original pane keeps its larger limit and is unaffected.
-    mcp_pane.session.cmd("set-option", "-g", "history-limit", "50")
+    _run_tmux_command(mcp_pane.session, "set-option", "-g", "history-limit", "50")
     fresh_pane = mcp_pane.window.split()
     assert fresh_pane.pane_id is not None
 
@@ -4276,7 +4276,7 @@ def test_wait_for_text_warns_when_already_in_risk_band(
     """
     import asyncio
 
-    mcp_pane.session.cmd("set-option", "-g", "history-limit", "50")
+    _run_tmux_command(mcp_pane.session, "set-option", "-g", "history-limit", "50")
     fresh_pane = mcp_pane.window.split()
     assert fresh_pane.pane_id is not None
 
@@ -5572,7 +5572,7 @@ def test_paste_text_does_not_leak_named_buffer(
         socket_name=mcp_server.socket_name,
     )
 
-    listing = mcp_server.cmd("list-buffers", "-F", "#{buffer_name}")
+    listing = _run_tmux_command(mcp_server, "list-buffers", "-F", "#{buffer_name}")
     buffer_names = "\n".join(listing.stdout or [])
     assert "libtmux_mcp_" not in buffer_names, (
         f"paste_text leaked a named buffer: {buffer_names!r}"

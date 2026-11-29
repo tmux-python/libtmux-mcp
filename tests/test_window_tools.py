@@ -9,6 +9,7 @@ import typing as t
 import pytest
 from fastmcp.exceptions import ToolError
 
+from libtmux_mcp._utils import _run_tmux_command
 from libtmux_mcp.tools.window_tools import (
     get_window_info,
     kill_window,
@@ -50,13 +51,15 @@ def test_list_panes_can_activate_target_alias_and_hook(
     alias_command = shlex.join(["touch", str(alias_marker)])
     hook_command = shlex.join(["touch", str(hook_marker)])
 
-    mcp_server.cmd(
+    _run_tmux_command(
+        mcp_server,
         "set-option",
         "-s",
         "command-alias[999]",
         f"list-panes=run-shell {shlex.quote(alias_command)} ; list-panes",
     )
-    mcp_server.cmd(
+    _run_tmux_command(
+        mcp_server,
         "set-hook",
         "-g",
         "after-list-panes",

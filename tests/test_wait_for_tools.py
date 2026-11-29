@@ -16,6 +16,7 @@ import typing as t
 import pytest
 from fastmcp.exceptions import ToolError
 
+from libtmux_mcp._utils import _run_tmux_command
 from libtmux_mcp.tools.wait_for_tools import (
     _validate_channel_name,
     signal_channel,
@@ -23,6 +24,7 @@ from libtmux_mcp.tools.wait_for_tools import (
 )
 
 if t.TYPE_CHECKING:
+    from libtmux.common import CmdMixin
     from libtmux.server import Server
 
 
@@ -131,7 +133,7 @@ def test_wait_for_channel_returns_when_signalled(mcp_server: Server) -> None:
 
 
 @contextlib.contextmanager
-def _throwaway_server(socket_name: str) -> t.Generator[Server, None, None]:
+def _throwaway_server(socket_name: str) -> t.Generator[CmdMixin, None, None]:
     """Yield a private tmux server, then destroy it and its socket file.
 
     These tests kill the server they are waiting on, so the shared
@@ -147,12 +149,14 @@ def _throwaway_server(socket_name: str) -> t.Generator[Server, None, None]:
 
     server = LibtmuxServer(socket_name=socket_name)
     server.new_session(session_name="s", detach=True)
-    socket_path = server.cmd("display-message", "-p", "#{socket_path}").stdout[0]
+    socket_path = _run_tmux_command(
+        server, "display-message", "-p", "#{socket_path}"
+    ).stdout[0]
     try:
         yield server
     finally:
         with contextlib.suppress(Exception):
-            server.cmd("kill-server")
+            _run_tmux_command(server, "kill-server")
         with contextlib.suppress(Exception):
             pathlib.Path(socket_path).unlink(missing_ok=True)
 
