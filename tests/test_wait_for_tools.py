@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import inspect
 import os
 import pathlib
 import signal
@@ -54,8 +55,8 @@ def test_channel_tools_are_coroutines() -> None:
     assertion pins the async surface so a silent revert doesn't sneak
     through.
     """
-    assert asyncio.iscoroutinefunction(wait_for_channel)
-    assert asyncio.iscoroutinefunction(signal_channel)
+    assert inspect.iscoroutinefunction(wait_for_channel)
+    assert inspect.iscoroutinefunction(signal_channel)
 
 
 @pytest.mark.usefixtures("mcp_session")
@@ -130,7 +131,7 @@ def test_wait_for_channel_returns_when_signalled(mcp_server: Server) -> None:
 
 
 @contextlib.contextmanager
-def _throwaway_server(socket_name: str) -> t.Iterator[Server]:
+def _throwaway_server(socket_name: str) -> t.Generator[Server, None, None]:
     """Yield a private tmux server, then destroy it and its socket file.
 
     These tests kill the server they are waiting on, so the shared

@@ -473,8 +473,8 @@ def _escape_tmux_format(value: str) -> str:
     """
 
     def escape_run(match: re.Match[str]) -> str:
-        run, bracket = match.group(1), match.group(2)
-        return f"{run}{bracket}" if bracket else run * 2
+        matched = match.group()
+        return matched if matched.endswith("[") else matched * 2
 
     return _TMUX_HASH_RUN.sub(escape_run, value)
 
@@ -1151,7 +1151,7 @@ def handle_tool_errors(
         except ToolError:
             raise
         except Exception as e:
-            raise _map_exception_to_tool_error(fn.__name__, e) from e
+            raise _map_exception_to_tool_error(wrapper.__name__, e) from e
 
     return wrapper
 
@@ -1180,7 +1180,7 @@ def handle_tool_errors_async(
         except ToolError:
             raise
         except Exception as e:
-            raise _map_exception_to_tool_error(fn.__name__, e) from e
+            raise _map_exception_to_tool_error(wrapper.__name__, e) from e
 
     return wrapper
 

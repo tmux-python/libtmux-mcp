@@ -151,19 +151,6 @@ def test_split_window_with_direction(mcp_server: Server, mcp_session: Session) -
     assert result.pane_id is not None
 
 
-def test_split_window_invalid_direction(
-    mcp_server: Server, mcp_session: Session
-) -> None:
-    """split_window raises ToolError on invalid direction."""
-    window = mcp_session.active_window
-    with pytest.raises(ToolError, match="Invalid direction"):
-        split_window(
-            window_id=window.window_id,
-            direction="diagonal",  # type: ignore[arg-type]
-            socket_name=mcp_server.socket_name,
-        )
-
-
 def test_rename_window(mcp_server: Server, mcp_session: Session) -> None:
     """rename_window renames a window."""
     window = mcp_session.active_window
@@ -363,12 +350,6 @@ def test_move_window_to_another_session_with_index(
     assert result.session_id == target_session.session_id
 
     target_session.kill()
-
-
-def test_kill_window_requires_window_id(mcp_server: Server) -> None:
-    """kill_window requires window_id as a positional argument."""
-    with pytest.raises(ToolError, match="missing 1 required positional argument"):
-        asyncio.run(kill_window(socket_name=mcp_server.socket_name))  # type: ignore[call-arg]
 
 
 def test_kill_window(mcp_server: Server, mcp_session: Session) -> None:

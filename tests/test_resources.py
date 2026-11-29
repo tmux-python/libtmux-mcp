@@ -6,6 +6,7 @@ import json
 import typing as t
 
 import pytest
+from fastmcp import FastMCP
 
 from libtmux_mcp.resources.hierarchy import register
 
@@ -17,7 +18,9 @@ if t.TYPE_CHECKING:
 
 
 @pytest.fixture
-def resource_functions(mcp_server: Server) -> dict[str, t.Any]:
+def resource_functions(
+    mcp_server: Server, monkeypatch: pytest.MonkeyPatch
+) -> dict[str, t.Any]:
     """Register resources and return the function references.
 
     Since resources are registered via decorators, we capture them
@@ -33,7 +36,9 @@ def resource_functions(mcp_server: Server) -> dict[str, t.Any]:
 
             return decorator
 
-    register(MockMCP())  # type: ignore[arg-type]
+    mcp = FastMCP("resource capture")
+    monkeypatch.setattr(mcp, "resource", MockMCP().resource)
+    register(mcp)
     return functions
 
 

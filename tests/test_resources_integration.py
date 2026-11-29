@@ -44,7 +44,11 @@ async def _read(uri: str) -> str:
     async with Client(mcp) as client:
         results = await client.read_resource(uri)
         assert len(results) >= 1
-        return results[0].text or ""
+        from mcp.types import TextResourceContents
+
+        resource = results[0]
+        assert isinstance(resource, TextResourceContents)
+        return resource.text
 
 
 class ResourceIntegrationFixture(t.NamedTuple):
@@ -229,6 +233,7 @@ def test_resource_read_accepts_path_like_parameters(
 ) -> None:
     """Every template stays readable with an absolute socket and ``a:1``."""
     assert test_id
+    assert mcp_session.session_id is not None
     mcp_server.cmd(
         "rename-session",
         "-t",

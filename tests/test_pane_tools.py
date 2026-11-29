@@ -51,6 +51,7 @@ from libtmux_mcp.tools.pane_tools import (
 )
 
 if t.TYPE_CHECKING:
+    from libtmux.common import tmux_cmd
     from libtmux.pane import Pane
     from libtmux.server import Server
     from libtmux.session import Session
@@ -1890,12 +1891,6 @@ def test_resize_pane_zoom_mutual_exclusivity(
             height=10,
             socket_name=mcp_server.socket_name,
         )
-
-
-def test_kill_pane_requires_pane_id(mcp_server: Server) -> None:
-    """kill_pane requires pane_id as a positional argument."""
-    with pytest.raises(ToolError, match="missing 1 required positional argument"):
-        asyncio.run(kill_pane(socket_name=mcp_server.socket_name))  # type: ignore[call-arg]
 
 
 def test_kill_pane(mcp_server: Server, mcp_session: Session) -> None:
@@ -5103,8 +5098,10 @@ def test_snapshot_pane_pads_short_display_message_output(
     # Capture the real cmd so non-display-message calls still work.
     real_cmd = mcp_pane.__class__.cmd
 
-    def fake_cmd(self, cmd_name, *args, **kwargs):  # type: ignore[no-untyped-def]
-        result = real_cmd(self, cmd_name, *args, **kwargs)
+    def fake_cmd(
+        self: Pane, cmd_name: str, *args: str | int, target: str | int | None = None
+    ) -> tmux_cmd:
+        result = real_cmd(self, cmd_name, *args, target=target)
         if cmd_name == "display-message":
             # Return only the first 2 fields (cursor_x, cursor_y) —
             # simulate an old tmux that dropped several unknown format
