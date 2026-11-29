@@ -57,6 +57,8 @@ if t.TYPE_CHECKING:
     from libtmux.session import Session
     from libtmux.window import Window
 
+    from libtmux_mcp.tools.pane_tools.lifecycle import PaneCorner
+
 
 class RunCommandFixture(t.NamedTuple):
     """Test fixture for run_command exit-status cases."""
@@ -1759,10 +1761,15 @@ def test_find_pane_by_position_each_corner(
     window.select_layout("tiled")
     assert len(window.panes) == 4
 
-    corners = ("top-left", "top-right", "bottom-left", "bottom-right")
+    corners: tuple[PaneCorner, ...] = (
+        "top-left",
+        "top-right",
+        "bottom-left",
+        "bottom-right",
+    )
     found = {
         corner: find_pane_by_position(
-            corner=corner,  # type: ignore[arg-type]
+            corner=corner,
             window_id=window.window_id,
             socket_name=mcp_server.socket_name,
         )
