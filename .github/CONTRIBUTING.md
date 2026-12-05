@@ -55,7 +55,28 @@ blocks qualify, and the one mistake that silently removes a test, are in
 [WRITING.md](WRITING.md#documented-examples-that-run).
 
 Before claiming a test or a gate works, show it failing. A gate that has
-never been red is an assumption.
+never been red is an assumption. For bug fixes and behavioral changes,
+verify new or updated `pytest` regressions fail inside the real owner
+call when modified production files are restored to `<base>` and newly
+added production files are removed temporarily:
+
+```console
+$ mapfile -t mod_py < <(
+    git diff --name-only -M --diff-filter=MDR <base>..HEAD -- '*.py' |
+      rg -v '(^|/)tests?/|(^|/)conftest\.py$|(^|/)test_[^/]*\.py$|_test\.py$'
+  ) &&
+  mapfile -t add_py < <(
+    git diff --name-only -M --diff-filter=A <base>..HEAD -- '*.py' |
+      rg -v '(^|/)tests?/|(^|/)conftest\.py$|(^|/)test_[^/]*\.py$|_test\.py$'
+  ) &&
+  test $(( ${#mod_py[@]} + ${#add_py[@]} )) -gt 0 &&
+  { [ "${#mod_py[@]}" -eq 0 ] ||
+      git restore --source=<base> --worktree -- "${mod_py[@]}"; } &&
+  { [ "${#add_py[@]}" -eq 0 ] || rm -f -- "${add_py[@]}"; } &&
+  ! uv run pytest -x &&
+  git restore --source=HEAD --worktree -- "${mod_py[@]}" "${add_py[@]}" &&
+  uv run pytest
+```
 
 ## Coding conventions
 
@@ -179,6 +200,8 @@ the tag — which triggers the CI workflow that builds the package, attests
 it, and publishes to PyPI via OIDC trusted publishing.
 
 ## Pull requests
+
+Use [REVIEW.md](../REVIEW.md) for design and pull request review.
 
 One subject per pull request. Unrelated cleanup found along the way
 belongs in its own commit, and usually in its own pull request.
