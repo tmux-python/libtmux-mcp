@@ -29,6 +29,8 @@ what was asked for.
 - Documentation, user-facing text, `CHANGES`, release notes, commit
   messages, docstrings, and source comments:
   [.github/WRITING.md](.github/WRITING.md)
+- Design, planning, and pull request review decisions:
+  [REVIEW.md](REVIEW.md)
 - Environment, the gates, tests, documentation builds, releases, and pull
   requests: [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md)
 
@@ -48,6 +50,8 @@ be stated twice, the file listed above is the one that governs.
   variable.
 - A passing gate is evidence only once it has been shown capable of
   failing. Pair a new test with a deliberate break that proves it bites.
+- Before planning code changes, check the owning module and sibling entry
+  points against [REVIEW.md](REVIEW.md).
 
 Tools are grouped into the unordered toolsets `inspect`, `manage`,
 `execute`, and `teardown`; `LIBTMUX_TOOLSETS` selects which are exposed
