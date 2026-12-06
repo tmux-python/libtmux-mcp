@@ -146,7 +146,7 @@ python = ".venv"
 python-version = "3.11"
 
 [tool.ty.src]
-include = ["src", "tests", "docs", ".github/scripts", "conftest.py", "scripts"]
+include = ["src", "tests", "docs", "conftest.py", "scripts"]
 
 [tool.ty.rules]
 dynamic-function-decorator-return = "error"
