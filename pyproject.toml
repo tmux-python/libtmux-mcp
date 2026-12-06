@@ -26,18 +26,7 @@ classifiers = [
 ]
 
 keywords = ["tmux", "mcp", "model-context-protocol", "terminal", "ai"]
-homepage = "http://github.com/tmux-python/libtmux-mcp/"
 readme = "README.md"
-packages = [
-  { include = "*", from = "src" },
-]
-include = [
-  { path = "CHANGES", format = "sdist" },
-  { path = "tests", format = "sdist" },
-  { path = "docs", format = "sdist" },
-  { path = "conftest.py", format = "sdist" },
-]
-
 dependencies = [
   "libtmux>=0.62.0,<1.0",
   "fastmcp>=4.0.2,<5.0.0",
@@ -45,10 +34,11 @@ dependencies = [
 ]
 
 [project.urls]
-"Bug Tracker" = "https://github.com/tmux-python/libtmux-mcp/issues"
+Homepage = "https://libtmux-mcp.git-pull.com"
 Documentation = "https://libtmux-mcp.git-pull.com"
 Repository = "https://github.com/tmux-python/libtmux-mcp"
-Changes = "https://github.com/tmux-python/libtmux-mcp/blob/master/CHANGES"
+Changelog = "https://libtmux-mcp.git-pull.com/history.html"
+Issues = "https://github.com/tmux-python/libtmux-mcp/issues"
 
 [project.scripts]
 libtmux-mcp = "libtmux_mcp:main"
