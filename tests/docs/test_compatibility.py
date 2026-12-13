@@ -6,8 +6,8 @@ drifts silently every time one moves — and a reader planning an upgrade
 gets a number the resolver will never agree with.
 
 Ranges are compared as :class:`~packaging.specifiers.SpecifierSet`
-values, so the doc stays free to write ``>= 0.62.0, < 1.0`` where the
-manifest writes ``>=0.62.0,<1.0``.
+values, so the doc stays free to write ``>= 0.70.0, < 1.0`` where the
+manifest writes ``>=0.70.0,<1.0``.
 """
 
 from __future__ import annotations

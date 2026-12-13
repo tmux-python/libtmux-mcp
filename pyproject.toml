@@ -28,7 +28,7 @@ classifiers = [
 keywords = ["tmux", "mcp", "model-context-protocol", "terminal", "ai"]
 readme = "README.md"
 dependencies = [
-  "libtmux>=0.62.0,<1.0",
+  "libtmux>=0.70.0,<1.0",
   "fastmcp>=4.0.2,<5.0.0",
   "regex>=2024.11.6",
 ]
