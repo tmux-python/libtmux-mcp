@@ -130,6 +130,8 @@ sphinx-ux-autodoc-layout = false
 sphinx-ux-badges = false
 fastmcp = false
 fastmcp-slim = false
+# Adopt ruff releases immediately, bypassing the global cooldown.
+ruff = false
 
 [tool.ty.environment]
 python = ".venv"
