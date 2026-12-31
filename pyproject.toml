@@ -29,7 +29,7 @@ keywords = ["tmux", "mcp", "model-context-protocol", "terminal", "ai"]
 readme = "README.md"
 dependencies = [
   "anyio>=4.16.0,<5.0",
-  "libtmux @ git+https://github.com/tmux-python/libtmux.git@4cdc8da33dbb93bc5b4c45292e2d44501b08c6a6",
+  "libtmux>=0.70.0,<1.0",
   "fastmcp>=4.0.2,<5.0.0",
   "regex>=2024.11.6",
 ]
@@ -102,9 +102,6 @@ lint = [
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
-
-[tool.hatch.metadata]
-allow-direct-references = true
 
 [tool.uv.exclude-newer-package]
 ty = false

@@ -19,21 +19,26 @@
 | >= 3.2a | Supported |
 | < 3.2a | Not supported (libtmux requirement) |
 
-Owned program tools require tmux 3.8+. Use `get_server_capabilities` to inspect
-the connected daemon before choosing them.
+{tooliconl}`run-program` needs tmux 3.8 or newer. On an older daemon it starts
+nothing and returns an unsupported-feature error.
+{tooliconl}`get-server-capabilities` reports each feature's first tmux release
+and whether the connected daemon has it.
 
 ## Dependencies
 
-This draft pins the unreleased core implementation in
-[libtmux PR #833](https://github.com/tmux-python/libtmux/pull/833). Install from
-this checkout; publication remains held until that core API is released.
-
 | Package | Required version |
 |---------|-----------------|
-| [libtmux](https://libtmux.git-pull.com/) | @ git+https://github.com/tmux-python/libtmux.git@4cdc8da33dbb93bc5b4c45292e2d44501b08c6a6 |
+| [libtmux](https://libtmux.git-pull.com/) | >= 0.70.0, < 1.0 |
 | [AnyIO](https://anyio.readthedocs.io/) | >= 4.16.0, < 5.0 |
 | [FastMCP](https://github.com/jlowin/fastmcp) | >= 4.0.2, < 5.0.0 |
 | [regex](https://github.com/mrabarnett/mrab-regex) | >= 2024.11.6 |
+
+{tooliconl}`run-program` also needs a libtmux that provides owned programs,
+which [libtmux#833](https://github.com/tmux-python/libtmux/pull/833) adds. The
+server finds out when it runs: with a libtmux inside the range above that lacks
+them, every other tool works, {tooliconl}`run-program` returns the
+unsupported-feature error, and {tooliconl}`get-server-capabilities` names the
+installed libtmux as the reason.
 
 ## MCP clients
 
