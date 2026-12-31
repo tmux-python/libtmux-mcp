@@ -75,6 +75,29 @@ def _history_server(value: str) -> FastMCP:
     return mcp
 
 
+def _recording_pane(
+    monkeypatch: pytest.MonkeyPatch,
+    server: object,
+) -> tuple[Pane, list[tuple[str, ...]]]:
+    """Return an in-memory pane and the tmux commands it would have run.
+
+    Records at ``Pane.cmd``, the method libtmux sends text, literal text and
+    Enter through. A send that libtmux routes through the server instead is
+    not recorded.
+    """
+    from libtmux import Pane
+
+    calls: list[tuple[str, ...]] = []
+
+    def _cmd(cmd: str, *args: object, **_kwargs: object) -> types.SimpleNamespace:
+        calls.append((cmd, *(str(arg) for arg in args)))
+        return types.SimpleNamespace(stdout=[], stderr=[], returncode=0)
+
+    pane = Pane(server=t.cast("Server", server), pane_id="%1")
+    monkeypatch.setattr(pane, "cmd", _cmd)
+    return pane, calls
+
+
 def _assert_run_command_succeeded(result: t.Any) -> None:
     """Assert a semantic command completed instead of merely dispatching."""
     assert result.is_error is False
@@ -667,35 +690,18 @@ def test_global_history_default_leaves_raw_send_keys_bytes_and_boundaries(
 ) -> None:
     """Control/TUI input stays exact; explicit suppression adds one space.
 
-    A fake pane delegates to libtmux's real ``send_keys`` at the pre-PTY
-    command boundary, where an inherited prefix or merged Enter is observable.
+    A recording pane runs libtmux's real ``send_keys`` and captures its tmux
+    commands before the PTY, where an inherited prefix or merged Enter is
+    observable.
     """
-    from libtmux import Pane
-
     from libtmux_mcp.tools.pane_tools import io
-
-    calls: list[tuple[str, tuple[str, ...]]] = []
 
     class FakeServer:
         tmux_bin = "tmux"
         socket_name = None
         socket_path = None
 
-    class FakePane:
-        pane_id = "%1"
-        server = FakeServer()
-
-        def cmd(self, *args: str) -> types.SimpleNamespace:
-            calls.append(("cmd", args))
-            return types.SimpleNamespace(stderr=[])
-
-        def enter(self) -> None:
-            calls.append(("enter", ()))
-
-        def send_keys(self, keys: str, **kwargs: t.Any) -> None:
-            Pane.send_keys(t.cast("Pane", self), keys, **kwargs)
-
-    pane = FakePane()
+    pane, calls = _recording_pane(monkeypatch, FakeServer())
     monkeypatch.setattr(io, "_get_server", lambda **kwargs: FakeServer())
     monkeypatch.setattr(io, "_resolve_pane", lambda *args, **kwargs: pane)
 
@@ -723,12 +729,12 @@ def test_global_history_default_leaves_raw_send_keys_bytes_and_boundaries(
     asyncio.run(_exercise())
 
     assert calls == [
-        ("cmd", ("send-keys", "--", "C-c")),
-        ("cmd", ("send-keys", "-l", "--", "partial-TUI")),
-        ("cmd", ("send-keys", "--", "/needle")),
-        ("enter", ()),
-        ("cmd", ("send-keys", "-l", "--", " explicit-secret")),
-        ("enter", ()),
+        ("send-keys", "--", "C-c"),
+        ("send-keys", "-l", "--", "partial-TUI"),
+        ("send-keys", "--", "/needle"),
+        ("send-keys", "Enter"),
+        ("send-keys", "-l", "--", " explicit-secret"),
+        ("send-keys", "Enter"),
     ]
 
 
@@ -737,35 +743,18 @@ def test_global_history_default_leaves_untimed_batch_operations_explicit_only(
 ) -> None:
     """Untimed batches preserve raw defaults, literal mode, and Enter.
 
-    A fake pane exercises libtmux's real ``send_keys`` at the pre-PTY command
-    boundary so exact literal bytes and the separate Enter call remain visible.
+    A recording pane runs libtmux's real ``send_keys`` and captures its tmux
+    commands before the PTY, so exact literal bytes and the separate Enter
+    command remain visible.
     """
-    from libtmux import Pane
-
     from libtmux_mcp.tools.pane_tools import io
-
-    calls: list[tuple[str, tuple[str, ...]]] = []
 
     class FakeServer:
         tmux_bin = "tmux"
         socket_name = None
         socket_path = None
 
-    class FakePane:
-        pane_id = "%1"
-        server = FakeServer()
-
-        def cmd(self, *args: str) -> types.SimpleNamespace:
-            calls.append(("cmd", args))
-            return types.SimpleNamespace(stderr=[])
-
-        def enter(self) -> None:
-            calls.append(("enter", ()))
-
-        def send_keys(self, keys: str, **kwargs: t.Any) -> None:
-            Pane.send_keys(t.cast("Pane", self), keys, **kwargs)
-
-    pane = FakePane()
+    pane, calls = _recording_pane(monkeypatch, FakeServer())
     monkeypatch.setattr(io, "_get_server", lambda **kwargs: FakeServer())
     monkeypatch.setattr(io, "_resolve_pane", lambda *args, **kwargs: pane)
 
@@ -796,11 +785,11 @@ def test_global_history_default_leaves_untimed_batch_operations_explicit_only(
     asyncio.run(_exercise())
 
     assert calls == [
-        ("cmd", ("send-keys", "--", "C-c")),
-        ("cmd", ("send-keys", "-l", "--", "TUI_BATCH_DEFAULT")),
-        ("enter", ()),
-        ("cmd", ("send-keys", "-l", "--", " batch-secret")),
-        ("enter", ()),
+        ("send-keys", "--", "C-c"),
+        ("send-keys", "-l", "--", "TUI_BATCH_DEFAULT"),
+        ("send-keys", "Enter"),
+        ("send-keys", "-l", "--", " batch-secret"),
+        ("send-keys", "Enter"),
     ]
 
 
