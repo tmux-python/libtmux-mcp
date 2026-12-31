@@ -46,10 +46,10 @@ commands, read output, orchestrate panes.
 
 **Requirements:** Python 3.11+, tmux >= 3.2a on `$PATH`.
 
-Owned program tools require a connected tmux 3.8+ daemon. This development
-branch pins [libtmux core PR #833](https://github.com/tmux-python/libtmux/pull/833)
-as a source dependency. From this checkout, run `uv sync --all-extras --dev`
-and `uv run libtmux-mcp`. Publication is held until the core API is released.
+The owned program tools also need a connected tmux 3.8+ daemon and a libtmux
+that provides owned programs. Without either, `run_program` starts nothing and
+returns an unsupported-feature error, and `get_server_capabilities` reports the
+reason.
 
 The distribution is `libtmux-mcp`, the import is `libtmux_mcp`, and the
 installed executable is `libtmux-mcp`.
@@ -121,7 +121,7 @@ The server-side moves are:
 exit evidence and a bounded rendered tail, and cleans up its pane. The borrowed
 session survives. `get_server_capabilities` reports live feature decisions;
 `list_program_runs`, `get_program_run` and `cleanup_program` expose unresolved cleanup after
-failure or cancellation. See the [owned-program guide](docs/tools/program/index.md)
+failure or cancellation. See the [owned program guide](docs/tools/program/index.md)
 for the output, descendant and process-restart limits.
 
 **Running.** [`run_command`](https://libtmux-mcp.git-pull.com/tools/pane/run-command/)
