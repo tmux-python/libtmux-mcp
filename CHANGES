@@ -29,7 +29,52 @@ itself. {tooliconl}`send-keys` types text that starts with `-`.
 so an option set to `3` reads `"3"`, and a cleared pane title reads `""`
 instead of `null` in results such as {tooliconl}`get-pane-info`. (#171)
 
+**`anyio>=4.16.0` is a declared dependency**
+
+The program tools import AnyIO directly, so it is listed beside FastMCP, which
+already installs it.
+([#161](https://github.com/tmux-python/libtmux-mcp/pull/161))
+
 ### What's new
+
+**Run a program and recover its cleanup**
+
+{tooliconl}`run-program` starts an executable and its literal arguments in a
+terminal the call owns, waits for the exit and returns the status or signal
+with a bounded screen. The status and signal are exact; the screen can lack
+output the program wrote just before it exited. The pane is removed afterwards
+and the borrowed session and its other panes survive. Cancellation joins the
+worker before the request settles.
+
+{tooliconl}`list-program-runs` pages through running and unresolved owners.
+{tooliconl}`get-program-run` reads one owner's bounded error and prior output;
+{tooliconl}`cleanup-program` retries cleanup using that retained owner. Records
+remain in the MCP process until cleanup succeeds. Terminal ownership does not
+confine filesystem, network or privileges, and removing a pane does not prove
+that every descendant exited. Audit summaries hide submitted argv and
+environment values. See {doc}`tools/program/index`.
+([#161](https://github.com/tmux-python/libtmux-mcp/pull/161))
+
+**Program tools refuse where they cannot run**
+
+{tooliconl}`run-program` needs a connected tmux 3.8 or newer and a libtmux that
+provides owned programs, which
+[libtmux#833](https://github.com/tmux-python/libtmux/pull/833) adds. The server
+checks both when the tool is called. Where either is missing the call creates
+no pane and returns an error that begins `Unsupported feature program-owned:`
+and gives the reason. Every other tool works on the libtmux range the package
+declares.
+([#161](https://github.com/tmux-python/libtmux-mcp/pull/161))
+
+**Ask the daemon what it supports**
+
+{tooliconl}`get-server-capabilities` reports the connected daemon's version and
+libtmux's decision for each capability it publishes: the capability ID, the
+first tmux release it works on, a supported, unsupported or unknown status, and
+the reason. The IDs are libtmux's, among them `program-owned` and
+`program-argv`. With a libtmux that has no owned programs the report lists
+`program-owned` as unsupported and names the installed libtmux.
+([#161](https://github.com/tmux-python/libtmux-mcp/pull/161))
 
 **Kill tools ask the user first**
 

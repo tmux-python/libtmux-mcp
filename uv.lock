@@ -12,8 +12,6 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for backwards compatibility when using relative exclude-newer values.
-exclude-newer-span = "P3D"
 
 [options.exclude-newer-package]
 fastmcp = false
@@ -1052,6 +1050,7 @@ name = "libtmux-mcp"
 version = "0.1.0a22"
 source = { editable = "." }
 dependencies = [
+    { name = "anyio" },
     { name = "fastmcp" },
     { name = "libtmux" },
     { name = "regex" },
@@ -1106,6 +1105,7 @@ testing = [
 
 [package.metadata]
 requires-dist = [
+    { name = "anyio", specifier = ">=4.16.0,<5.0" },
     { name = "fastmcp", specifier = ">=4.0.2,<5.0.0" },
     { name = "libtmux", specifier = ">=0.70.0,<1.0" },
     { name = "regex", specifier = ">=2024.11.6" },
