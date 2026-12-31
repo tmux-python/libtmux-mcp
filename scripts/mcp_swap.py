@@ -1195,6 +1195,9 @@ def resolve_repo_meta(repo: pathlib.Path) -> tuple[str, str]:
         msg = f"{pyproject} has no [project.scripts] — cannot derive entry"
         raise RuntimeError(msg)
     entry = next(iter(scripts))
+    if not isinstance(entry, str):
+        msg = f"Invalid entry point name in {pyproject}"
+        raise TypeError(msg)
     return server, entry
 
 

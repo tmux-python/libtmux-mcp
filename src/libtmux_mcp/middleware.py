@@ -55,7 +55,7 @@ _NESTED_READ_TOOL = contextvars.ContextVar[str | None](
 
 
 @contextlib.contextmanager
-def _allow_nested_read_tool(name: str) -> t.Iterator[None]:
+def _allow_nested_read_tool(name: str) -> t.Generator[None, None, None]:
     """Scope one nested read-batch operation to ``name``."""
     token = _NESTED_READ_TOOL.set(name)
     try:

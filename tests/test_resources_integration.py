@@ -11,11 +11,12 @@ import pytest
 from fastmcp import Client
 from mcp.shared.exceptions import MCPError
 
-from libtmux_mcp._utils import _server_cache
+from libtmux_mcp._utils import _run_tmux_command, _server_cache
 from libtmux_mcp.server import _register_all, mcp
 from libtmux_mcp.tools.session_tools import get_session_info
 
 if t.TYPE_CHECKING:
+    from libtmux.common import CmdMixin
     from libtmux.pane import Pane
     from libtmux.server import Server
     from libtmux.session import Session
@@ -44,7 +45,11 @@ async def _read(uri: str) -> str:
     async with Client(mcp) as client:
         results = await client.read_resource(uri)
         assert len(results) >= 1
-        return results[0].text or ""
+        from mcp.types import TextResourceContents
+
+        resource = results[0]
+        assert isinstance(resource, TextResourceContents)
+        return resource.text
 
 
 class ResourceIntegrationFixture(t.NamedTuple):
@@ -143,7 +148,7 @@ def test_resource_read_via_client(
 PATH_LIKE_SESSION_NAME = "a:1"
 
 
-def _socket_path(server: Server) -> str:
+def _socket_path(server: CmdMixin) -> str:
     """Return the absolute socket path a server is listening on.
 
     This is the spelling ``list_servers`` reports, so it is the value a
@@ -229,7 +234,9 @@ def test_resource_read_accepts_path_like_parameters(
 ) -> None:
     """Every template stays readable with an absolute socket and ``a:1``."""
     assert test_id
-    mcp_server.cmd(
+    assert mcp_session.session_id is not None
+    _run_tmux_command(
+        mcp_server,
         "rename-session",
         "-t",
         mcp_session.session_id,
@@ -258,7 +265,7 @@ def test_resource_and_tool_agree_on_path_like_session_names(
     session_name: str,
 ) -> None:
     """A session readable through a tool is readable through ``tmux://``."""
-    mcp_server.cmd("new-session", "-d", "-s", session_name)
+    _run_tmux_command(mcp_server, "new-session", "-d", "-s", session_name)
     _require_stored_verbatim(mcp_server, session_name)
 
     payload = json.loads(_run(_read(f"tmux://sessions/{session_name}")))

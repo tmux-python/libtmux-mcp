@@ -29,7 +29,7 @@ class CooldownDaysSlotFilter(t.Protocol):
     def __call__(self, html: object) -> markupsafe.Markup: ...
 
 
-class widget_container(nodes.container):  # type: ignore[misc]  # docutils nodes are untyped
+class widget_container(nodes.container):
     """Wraps a widget's rendered HTML; visit/depart emit the outer div."""
 
 

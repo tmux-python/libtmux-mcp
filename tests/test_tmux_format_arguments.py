@@ -12,7 +12,7 @@ import typing as t
 
 import pytest
 
-from libtmux_mcp._utils import ExpectedToolError
+from libtmux_mcp._utils import ExpectedToolError, _run_tmux_command
 from libtmux_mcp.tools.pane_tools import respawn_pane
 from libtmux_mcp.tools.server_tools import create_session
 from libtmux_mcp.tools.session_tools import create_window
@@ -273,8 +273,8 @@ def test_display_message_expands_plain_and_hyphenated_variables(
     """A format of bare ``#{name}`` references still works."""
     from libtmux_mcp.tools.pane_tools import display_message
 
-    mcp_server.cmd("set-option", "-g", "history-limit", "4321")
-    mcp_server.cmd("set-option", "-g", "@plugin-option", "sentinel")
+    _run_tmux_command(mcp_server, "set-option", "-g", "history-limit", "4321")
+    _run_tmux_command(mcp_server, "set-option", "-g", "@plugin-option", "sentinel")
     result = display_message(
         format_string=(
             "id=#{pane_id} history=#{history-limit} plugin=#{@plugin-option}"

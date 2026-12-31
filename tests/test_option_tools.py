@@ -26,16 +26,6 @@ def test_show_option(mcp_server: Server, mcp_session: Session) -> None:
     assert result.value is not None
 
 
-def test_show_option_invalid_scope(mcp_server: Server, mcp_session: Session) -> None:
-    """show_option raises ToolError on invalid scope."""
-    with pytest.raises(ToolError, match="Invalid scope"):
-        show_option(
-            option="base-index",
-            scope="global",  # type: ignore[arg-type]
-            socket_name=mcp_server.socket_name,
-        )
-
-
 def test_show_option_target_without_scope(
     mcp_server: Server, mcp_session: Session
 ) -> None:

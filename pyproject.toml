@@ -26,18 +26,7 @@ classifiers = [
 ]
 
 keywords = ["tmux", "mcp", "model-context-protocol", "terminal", "ai"]
-homepage = "http://github.com/tmux-python/libtmux-mcp/"
 readme = "README.md"
-packages = [
-  { include = "*", from = "src" },
-]
-include = [
-  { path = "CHANGES", format = "sdist" },
-  { path = "tests", format = "sdist" },
-  { path = "docs", format = "sdist" },
-  { path = "conftest.py", format = "sdist" },
-]
-
 dependencies = [
   "anyio>=4.16.0,<5.0",
   "libtmux @ git+https://github.com/tmux-python/libtmux.git@4cdc8da33dbb93bc5b4c45292e2d44501b08c6a6",
@@ -46,10 +35,11 @@ dependencies = [
 ]
 
 [project.urls]
-"Bug Tracker" = "https://github.com/tmux-python/libtmux-mcp/issues"
+Homepage = "https://libtmux-mcp.git-pull.com"
 Documentation = "https://libtmux-mcp.git-pull.com"
 Repository = "https://github.com/tmux-python/libtmux-mcp"
-Changes = "https://github.com/tmux-python/libtmux-mcp/blob/master/CHANGES"
+Changelog = "https://libtmux-mcp.git-pull.com/history.html"
+Issues = "https://github.com/tmux-python/libtmux-mcp/issues"
 
 [project.scripts]
 libtmux-mcp = "libtmux_mcp:main"
@@ -57,9 +47,9 @@ libtmux-mcp = "libtmux_mcp:main"
 [dependency-groups]
 dev = [
   # Docs
-  "gp-sphinx==0.1.0a39",
-  "sphinx-autodoc-api-style==0.1.0a39",
-  "sphinx-autodoc-fastmcp==0.1.0a39",
+  "gp-sphinx==0.1.0a42",
+  "sphinx-autodoc-api-style==0.1.0a42",
+  "sphinx-autodoc-fastmcp==0.1.0a42",
   "gp-libs>=0.0.19",
   "sphinx-autobuild",
   # Testing
@@ -79,15 +69,16 @@ dev = [
   "coverage",
   "pytest-cov",
   # Lint
-  "ruff>=0.17.3",
-  "mypy",
+  "ruff>=0.17.8",
+  "ty==1.5.0",
   "types-regex",
+  "types-docutils",
 ]
 
 docs = [
-  "gp-sphinx==0.1.0a39",
-  "sphinx-autodoc-api-style==0.1.0a39",
-  "sphinx-autodoc-fastmcp==0.1.0a39",
+  "gp-sphinx==0.1.0a42",
+  "sphinx-autodoc-api-style==0.1.0a42",
+  "sphinx-autodoc-fastmcp==0.1.0a42",
   "gp-libs>=0.0.19",
   "sphinx-autobuild",
 ]
@@ -104,8 +95,8 @@ coverage =[
   "pytest-cov",
 ]
 lint = [
-  "ruff>=0.17.3",
-  "mypy",
+  "ruff>=0.17.8",
+  "ty==1.5.0",
 ]
 
 [build-system]
@@ -116,6 +107,7 @@ build-backend = "hatchling.build"
 allow-direct-references = true
 
 [tool.uv.exclude-newer-package]
+ty = false
 # git-pull packages release in lockstep with their workspaces, so a
 # fresh release blocking on the 3-day cooldown blocks every
 # contributor's `uv sync` until it clears. `false` exempts each
@@ -142,19 +134,21 @@ sphinx-ux-autodoc-layout = false
 sphinx-ux-badges = false
 fastmcp = false
 fastmcp-slim = false
+# Adopt ruff releases immediately, bypassing the global cooldown.
+ruff = false
 
-[tool.mypy]
-strict = true
-python_version = "3.11"
-files = [
-  "src",
-  "tests",
-]
-exclude = ["^docs/"]
+[tool.ty.environment]
+python = ".venv"
+python-version = "3.11"
 
-[[tool.mypy.overrides]]
-module = ["docutils", "docutils.*"]
-ignore_missing_imports = true
+[tool.ty.src]
+include = ["src", "tests", "docs", ".github/scripts", "conftest.py", "scripts"]
+
+[tool.ty.rules]
+dynamic-function-decorator-return = "error"
+missing-type-argument = "error"
+possibly-unresolved-reference = "error"
+unsound-return = "error"
 
 [tool.coverage.run]
 branch = true
@@ -198,6 +192,7 @@ target-version = "py311"
 # set, and an explicit `select` would replace it rather than extend it.
 # `extend-select` layers this project's additional linters on top.
 extend-select = [
+  "ANN001", "ANN002", "ANN003", "ANN201", "ANN202", "ANN204", "ANN205", "ANN206",
   "E", # pycodestyle
   "F", # pyflakes
   "I", # isort
@@ -215,6 +210,8 @@ extend-select = [
   "RUF", # Ruff-specific rules
   "D", # pydocstyle
   "FA100",  # future annotations
+  "PGH003", # specific type-ignore codes
+  "PGH004", # specific noqa codes
 ]
 ignore = [
   "COM812", # missing trailing comma, ruff format conflict

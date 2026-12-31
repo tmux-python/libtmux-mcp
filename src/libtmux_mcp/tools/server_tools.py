@@ -27,12 +27,12 @@ from libtmux_mcp._utils import (
     _apply_filters,
     _ask_before_teardown,
     _caller_is_on_server,
-    _escape_tmux_format,
     _get_caller_identity,
     _get_server,
     _invalidate_server,
     _new_server,
     _prepare_start_directory,
+    _run_tmux_command,
     _serialize_session,
     _tmux_identity,
     handle_tool_errors,
@@ -143,9 +143,9 @@ def create_session(
     server = _get_server(socket_name=socket_name)
     kwargs: dict[str, t.Any] = {}
     if session_name is not None:
-        kwargs["session_name"] = _escape_tmux_format(session_name)
+        kwargs["session_name"] = session_name
     if window_name is not None:
-        kwargs["window_name"] = _escape_tmux_format(window_name)
+        kwargs["window_name"] = window_name
     prepared_start_directory = _prepare_start_directory(start_directory)
     if prepared_start_directory is not None:
         kwargs["start_directory"] = prepared_start_directory
@@ -226,7 +226,7 @@ def get_server_info(socket_name: str | None = None) -> ServerInfo:
     alive = server.is_alive()
     version: str | None = None
     try:
-        result = server.cmd("display-message", "-p", "#{version}")
+        result = _run_tmux_command(server, "display-message", "-p", "#{version}")
         version = result.stdout[0] if result.stdout else None
     except Exception as err:
         # Best-effort — tmux ancient versions lack ``#{version}``,
@@ -337,7 +337,7 @@ def _probe_server_by_path(socket_path: pathlib.Path) -> ServerInfo | None:
         return None
     version: str | None = None
     try:
-        result = server.cmd("display-message", "-p", "#{version}")
+        result = _run_tmux_command(server, "display-message", "-p", "#{version}")
         version = result.stdout[0] if result.stdout else None
     except Exception as err:
         logger.debug("probe %s: version query raised %s", socket_path, err)

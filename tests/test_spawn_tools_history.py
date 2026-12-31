@@ -12,7 +12,10 @@ import pytest
 from fastmcp import Client, FastMCP
 from libtmux.test.retry import retry_until
 
+from libtmux_mcp._utils import _run_tmux_command
+
 if t.TYPE_CHECKING:
+    from libtmux.common import CmdMixin
     from libtmux.pane import Pane
     from libtmux.server import Server
     from libtmux.session import Session
@@ -479,7 +482,7 @@ def _assert_pane_environment(
     )
 
 
-def _session_environment(server: Server, session_name: str) -> list[str]:
+def _session_environment(server: CmdMixin, session_name: str) -> list[str]:
     """Return the complete tmux session environment."""
     return server.cmd("show-environment", "-t", session_name).stdout
 
@@ -711,7 +714,8 @@ def test_explicit_false_keeps_inherited_session_history_environment(
             '"$HISTFILE" "$HISTCONTROL" "$fish_private_mode" "$fish_history" '
             '"$EXPLICIT_FALSE_MARKER"; sleep 30\''
         )
-        mcp_server.cmd(
+        _run_tmux_command(
+            mcp_server,
             "set-option",
             "-t",
             session_name,

@@ -16,6 +16,7 @@ import typing as t
 
 import pytest
 import tomlkit
+import tomlkit.items
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 _SCRIPT = _REPO_ROOT / "scripts" / "mcp_swap.py"

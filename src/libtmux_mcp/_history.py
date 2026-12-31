@@ -81,16 +81,13 @@ def _prepare_spawn_environment(
     from libtmux_mcp._utils import ExpectedToolError, _coerce_dict_arg
 
     coerced = _coerce_dict_arg("environment", environment)
-    if coerced is None:
-        result: dict[str, str] = {}
-    else:
-        if any(
-            not isinstance(key, str) or not isinstance(value, str)
-            for key, value in coerced.items()
-        ):
-            msg = "environment keys and values must be strings"
-            raise ExpectedToolError(msg)
-        result = dict(coerced)
+    result: dict[str, str] = {}
+    if coerced is not None:
+        for key, value in coerced.items():
+            if not isinstance(key, str) or not isinstance(value, str):
+                msg = "environment keys and values must be strings"
+                raise ExpectedToolError(msg)
+            result[key] = value
 
     if not suppress_persistent_history:
         return None if coerced is None else result

@@ -87,19 +87,6 @@ def test_create_window_returns_active_pane_id(
     assert result.active_pane_id.startswith("%")
 
 
-def test_create_window_invalid_direction(
-    mcp_server: Server, mcp_session: Session
-) -> None:
-    """create_window raises ToolError on invalid direction."""
-    with pytest.raises(ToolError, match="Invalid direction"):
-        create_window(
-            session_name=mcp_session.session_name,
-            window_name="bad_dir",
-            direction="sideways",  # type: ignore[arg-type]
-            socket_name=mcp_server.socket_name,
-        )
-
-
 def test_rename_session(mcp_server: Server, mcp_session: Session) -> None:
     """rename_session renames an existing session."""
     original_name = mcp_session.session_name

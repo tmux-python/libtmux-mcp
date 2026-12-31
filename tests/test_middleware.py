@@ -26,6 +26,9 @@ from libtmux_mcp.middleware import (
     _summarize_args,
 )
 
+if t.TYPE_CHECKING:
+    from libtmux.server import Server
+
 
 class ToolsetEnabledFixture(t.NamedTuple):
     """One membership decision for :class:`ToolsetMiddleware`."""
@@ -1317,15 +1320,17 @@ def test_unexpected_argument_suggestion_without_handshake() -> None:
     error, the same shape fastmcp raises for tool arguments.
     """
     import pydantic
+    from pydantic_core import ArgsKwargs, SchemaValidator, core_schema
 
     from libtmux_mcp.middleware import _error_tool_result
 
-    @pydantic.validate_call
-    def _probe_fn(count: int) -> int:
-        return count  # pragma: no cover - validation rejects the call
-
+    probe = SchemaValidator(
+        core_schema.arguments_schema(
+            [core_schema.arguments_parameter("count", core_schema.int_schema())]
+        )
+    )
     try:
-        _probe_fn(count=1, wait_for_previous=True)  # type: ignore[call-arg]
+        probe.validate_python(ArgsKwargs((), {"count": 1, "wait_for_previous": True}))
     except pydantic.ValidationError as exc:
         result = _error_tool_result(exc, None)
     else:  # pragma: no cover - defends the test's own premise
@@ -1427,3 +1432,50 @@ def test_response_limiter_passes_a_question_through() -> None:
 
     result = asyncio.run(mw.on_call_tool(ctx, _RecordingCallNext(result=asking)))
     assert result is asking
+
+
+@pytest.mark.parametrize(
+    ("name", "arguments", "field"),
+    [
+        ("kill_pane", {}, "pane_id"),
+        ("kill_window", {}, "window_id"),
+        ("show_option", {"option": "base-index", "scope": "global"}, "scope"),
+        (
+            "create_window",
+            {"session_name": "fixture", "direction": "sideways"},
+            "direction",
+        ),
+        ("split_window", {"window_id": "@0", "direction": "diagonal"}, "direction"),
+    ],
+)
+def test_tools_reject_invalid_request(
+    name: str,
+    arguments: dict[str, str],
+    field: str,
+    mcp_server: Server,
+) -> None:
+    """Reject incomplete teardown or invalid enum input at the MCP boundary."""
+    from fastmcp import Client, FastMCP
+    from mcp.types import TextContent
+
+    from libtmux_mcp.tools.option_tools import show_option
+    from libtmux_mcp.tools.pane_tools import kill_pane
+    from libtmux_mcp.tools.session_tools import create_window
+    from libtmux_mcp.tools.window_tools import kill_window, split_window
+
+    probe = FastMCP("input validation")
+    for fn in (show_option, kill_pane, create_window, kill_window, split_window):
+        probe.tool()(fn)
+
+    async def check_error() -> None:
+        assert mcp_server.socket_name is not None
+        request = {**arguments, "socket_name": mcp_server.socket_name}
+        async with Client(probe) as client:
+            result = await client.call_tool(name, request, raise_on_error=False)
+        assert result.is_error
+        assert any(
+            isinstance(item, TextContent) and field in item.text
+            for item in result.content
+        )
+
+    asyncio.run(check_error())
