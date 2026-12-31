@@ -7,6 +7,7 @@ import contextlib
 import inspect
 import os
 import pathlib
+import shutil
 import signal
 import subprocess
 import threading
@@ -428,12 +429,15 @@ def _tmux_wait_pids(socket_name: str, channel: str) -> list[int]:
 
     Asks the OS rather than the tool: the defect this backs is exactly
     a tool that reports a clean cancellation while its child runs on.
-    Matches the whole argv vector and skips this process, so neither
+    Matches every argument after the first exactly, and the first by
+    its base name: a child started through ``LIBTMUX_TMUX_BIN``, a
+    wrapper script or a version manager's shim shows as
+    ``/usr/bin/tmux``, not ``tmux``. Skips this process, so neither
     the test runner's own command line nor the ``ps`` call itself can
     produce a false positive. Reaped children are absent from ``ps``
     and zombies render as ``[tmux] <defunct>``, which does not match.
     """
-    want = ["tmux", "-L", socket_name, "wait-for", channel]
+    tail = ["-L", socket_name, "wait-for", channel]
     listing = subprocess.run(
         ["ps", "-eo", "pid=,args="],
         capture_output=True,
@@ -446,13 +450,39 @@ def _tmux_wait_pids(socket_name: str, channel: str) -> list[int]:
         pid_field, _, args = line.strip().partition(" ")
         if not pid_field.isdigit() or int(pid_field) == me:
             continue
-        if args.split() == want:
+        argv = args.split()
+        if argv[1:] == tail and pathlib.PurePath(argv[0]).name == "tmux":
             pids.append(int(pid_field))
     return pids
 
 
+class CancelledWaitFixture(t.NamedTuple):
+    """Test fixture for how the cancelled wait's tmux child is started."""
+
+    test_id: str
+    #: Whether ``LIBTMUX_TMUX_BIN`` names tmux by its full path, which
+    #: puts that path first on the child's command line.
+    full_path: bool
+
+
+CANCELLED_WAIT_FIXTURES: list[CancelledWaitFixture] = [
+    CancelledWaitFixture(test_id="default_tmux_bin", full_path=False),
+    CancelledWaitFixture(test_id="full_path_tmux_bin", full_path=True),
+]
+
+
 @pytest.mark.usefixtures("mcp_session")
-def test_wait_for_channel_kills_tmux_child_on_cancel(mcp_server: Server) -> None:
+@pytest.mark.parametrize(
+    CancelledWaitFixture._fields,
+    CANCELLED_WAIT_FIXTURES,
+    ids=[f.test_id for f in CANCELLED_WAIT_FIXTURES],
+)
+def test_wait_for_channel_kills_tmux_child_on_cancel(
+    test_id: str,
+    full_path: bool,
+    mcp_server: Server,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """A cancelled wait must not leave its ``tmux wait-for`` child running.
 
     ``asyncio.to_thread(subprocess.run, ...)`` is uninterruptible: the
@@ -468,7 +498,15 @@ def test_wait_for_channel_kills_tmux_child_on_cancel(mcp_server: Server) -> None
     dies (verified against ``tmux wait-for``), so ``wait-for -S`` is
     swallowed either way. Only the process is observable, so that is
     what this asserts.
+
+    The ``full_path`` case sets ``LIBTMUX_TMUX_BIN``: that variable is
+    how a caller names tmux by path, and no fixture covers it.
     """
+    if full_path:
+        tmux_bin = shutil.which("tmux")
+        assert tmux_bin is not None
+        monkeypatch.setenv("LIBTMUX_TMUX_BIN", tmux_bin)
+
     channel = "wf_cancel_reap_test"
     socket_name = mcp_server.socket_name
     assert socket_name is not None
