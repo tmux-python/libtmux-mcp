@@ -14,7 +14,10 @@ class ProgramRunResult(BaseModel):
     exit_status: int | None
     exit_signal: str | None
     screen_text: str = Field(
-        description="Rendered terminal tail; stdout and stderr share the PTY"
+        description=(
+            "Rendered terminal tail; stdout and stderr share the PTY. "
+            "Output written just before the exit can be missing"
+        )
     )
     screen_truncated: bool = Field(
         description="The MCP byte limit removed older captured text"
@@ -82,10 +85,12 @@ class ProgramCleanupResult(BaseModel):
 
 
 class LibraryFeatureInfo(BaseModel):
-    """One feature decision from the connected daemon's core registry."""
+    """One libtmux feature decision for the connected daemon."""
 
-    name: str
-    since: str
+    name: str = Field(description="Capability ID as libtmux publishes it")
+    since: str | None = Field(
+        description="First tmux release it works on; null when libtmux lacks it"
+    )
     status: t.Literal["supported", "unsupported", "unknown"]
     reason: str
 

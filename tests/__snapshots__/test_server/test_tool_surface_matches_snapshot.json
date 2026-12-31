@@ -56,8 +56,8 @@
     "sha256": "9259f144f3b5578c"
   },
   "get_server_capabilities": {
-    "bytes": 1768,
-    "sha256": "fabff18f71a68b41"
+    "bytes": 2254,
+    "sha256": "14606aad0d13bc21"
   },
   "get_server_info": {
     "bytes": 1217,
@@ -152,8 +152,8 @@
     "sha256": "c6d6a536635729bd"
   },
   "run_program": {
-    "bytes": 3429,
-    "sha256": "4ed86d8b2d825c74"
+    "bytes": 3692,
+    "sha256": "8e8fd819efbb41f1"
   },
   "search_panes": {
     "bytes": 7262,

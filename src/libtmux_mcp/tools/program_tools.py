@@ -10,7 +10,12 @@ import typing as t
 from libtmux import Session
 from pydantic import Field
 
-from libtmux_mcp._programs import _program_runs
+from libtmux_mcp._programs import (
+    _core_api,
+    _core_gap,
+    _program_runs,
+    _unsupported,
+)
 from libtmux_mcp._utils import (
     ANNOTATIONS_AMBIENT_UNKNOWN,
     TAG_SELF_BOUNDED,
@@ -37,7 +42,7 @@ if t.TYPE_CHECKING:
 @handle_tool_errors_async
 async def run_program(
     session_id: t.Annotated[str, Field(pattern=r"^\$[0-9]+$")],
-    argv: t.Annotated[list[str], Field(min_length=2, max_length=256)],
+    argv: t.Annotated[list[str], Field(min_length=1, max_length=256)],
     socket_name: str | None = None,
     socket_path: str | None = None,
     start_directory: str | None = None,
@@ -49,20 +54,24 @@ async def run_program(
 ) -> ProgramRunResult:
     """Run literal argv in a fresh PTY, return its exit and remove its pane.
 
-    Discover a stable session_id with list_sessions first. Requires connected
-    tmux 3.8+; get_server_capabilities explains availability. Arguments bypass
-    a command shell. The returned tail is rendered terminal text with merged
-    stdout/stderr, not a lossless byte stream. Request cancellation and timeout
-    clean up the owned pane; pane removal does not prove descendant exit.
-    Use list_program_runs and cleanup_program if cleanup remains unresolved.
-    Terminal ownership does not confine filesystem, network or privileges.
+    Discover a stable session_id with list_sessions first. Arguments bypass a
+    command shell. The returned tail is rendered terminal text with merged
+    stdout/stderr, not a lossless byte stream: its end can be missing when the
+    program exits right after writing, while the exit status and signal are
+    exact. Needs connected tmux 3.8+ and a libtmux with owned programs;
+    without either it creates no pane and returns an "Unsupported feature"
+    error, and get_server_capabilities gives the reason. Request cancellation
+    and timeout clean up the owned pane; pane removal does not prove
+    descendant exit. Use list_program_runs and cleanup_program if cleanup
+    remains unresolved. Terminal ownership does not confine filesystem,
+    network or privileges.
 
     Parameters
     ----------
     session_id : str
         Stable borrowed session ID such as ``$0``; its existing panes survive.
     argv : list[str]
-        Executable followed by at least one argument, without shell expansion.
+        Executable, then any arguments, without shell expansion.
     socket_name : str, optional
         Socket name; defaults to LIBTMUX_SOCKET.
     socket_path : str, optional
@@ -86,7 +95,11 @@ async def run_program(
     -------
     ProgramRunResult
         Exact status or signal and a bounded screen after verified pane cleanup.
+        The screen can lack output written just before the exit.
     """
+    gap = _core_gap()
+    if gap is not None:
+        raise _unsupported(gap)
     if re.fullmatch(r"\$[0-9]+", session_id) is None:
         msg = "session_id must be a stable ID from list_sessions"
         raise ExpectedToolError(msg)
@@ -101,7 +114,7 @@ async def run_program(
 
     def work(cancel: threading.Event) -> ProgramRunResult:
         session = Session(server=server, session_id=session_id)
-        result = session.run_program(
+        result = _core_api(session, "run_program")(
             argv,
             timeout=effective_timeout,
             cancel_event=cancel,

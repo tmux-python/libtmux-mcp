@@ -10,16 +10,75 @@ import typing as t
 import uuid
 
 import anyio
-from libtmux import Program, ProgramExit, ProgramScreen
+import libtmux
+from libtmux import exc
 
 from libtmux_mcp._utils import ExpectedToolError
 from libtmux_mcp.models import ProgramObservation
 
 if t.TYPE_CHECKING:
-    from libtmux import ProgramRecovery, Server
+    from libtmux import Server
 
 _T = t.TypeVar("_T")
 _MAX_RUNS = 32
+
+#: Capability ID libtmux publishes for the API the program tools call.
+PROGRAM_FEATURE = "program-owned"
+
+
+class _Recovery(t.Protocol):
+    """Cleanup disposition a ``libtmux.Program`` reports."""
+
+    @property
+    def pane_state(
+        self,
+    ) -> t.Literal["not-submitted", "unverified", "receipt-recorded", "removed"]: ...
+
+    @property
+    def pane_id(self) -> str | None: ...
+
+    @property
+    def cleanup_pending(self) -> bool: ...
+
+
+@t.runtime_checkable
+class _Owner(t.Protocol):
+    """The part of ``libtmux.Program`` a retained run uses."""
+
+    @property
+    def recovery(self) -> _Recovery: ...
+
+    def terminate(self, *, timeout: float = 5) -> object: ...
+
+    def cleanup(self, *, timeout: float = 5) -> None: ...
+
+
+def _core_api(target: object, name: str) -> t.Any:
+    """Read a libtmux attribute that releases without owned programs lack."""
+    return getattr(target, name, None)
+
+
+def _core_gap() -> str | None:
+    """Say why the installed libtmux cannot own a program, or ``None`` if it can."""
+    if (
+        _core_api(libtmux.Session, "run_program") is None
+        or _core_api(libtmux.Server, "capabilities") is None
+    ):
+        return (
+            f"installed libtmux {libtmux.__version__} does not provide owned programs"
+        )
+    return None
+
+
+def _unsupported(reason: object) -> ExpectedToolError:
+    """Build the refusal for a libtmux or tmux that cannot own a program."""
+    return ExpectedToolError(
+        f"Unsupported feature {PROGRAM_FEATURE}: {_error_text(reason)}",
+        suggestion=(
+            "Call get_server_capabilities for the reason. "
+            "run_command runs a shell command in an existing pane."
+        ),
+    )
 
 
 def _error_text(error: object, limit: int = 2048) -> str:
@@ -60,8 +119,8 @@ class _Run:
     socket_name: str | None
     socket_path: str | None
     status: t.Literal["running", "cleanup_required", "cleanup_in_progress"] = "running"
-    owner: Program | None = None
-    recovery: ProgramRecovery | None = None
+    owner: _Owner | None = None
+    recovery: _Recovery | None = None
     error: str | None = None
     cleanup_errors: tuple[str, ...] = ()
     last_observation: ProgramObservation | None = None
@@ -128,38 +187,32 @@ class _ProgramRuns:
         with self._lock:
             del self._runs[run.run_id]
 
-    def failed(self, run: _Run, error: BaseException) -> _ProgramRunError:
+    def failed(self, run: _Run, error: BaseException) -> ExpectedToolError:
         owner = getattr(error, "owner", None)
         observed = getattr(error, "last_observation", None)
-        capture = getattr(error, "last_capture", None)
-        raw = (
-            capture.text.encode("utf-8") if isinstance(capture, ProgramScreen) else None
-        )
+        text = getattr(getattr(error, "last_capture", None), "text", None)
+        raw = text.encode("utf-8") if isinstance(text, str) else None
         observation = (
             ProgramObservation(
-                exit_status=observed.exit_status
-                if isinstance(observed, ProgramExit)
-                else None,
-                exit_signal=observed.exit_signal
-                if isinstance(observed, ProgramExit)
-                else None,
+                exit_status=getattr(observed, "exit_status", None),
+                exit_signal=getattr(observed, "exit_signal", None),
                 screen_text=raw[-2048:].decode("utf-8", "ignore")
                 if raw is not None
                 else None,
                 screen_truncated=raw is not None and len(raw) > 2048,
             )
-            if isinstance(observed, ProgramExit) or raw is not None
+            if observed is not None or raw is not None
             else None
         )
         failures = tuple(
             _error_text(item) for item in getattr(error, "cleanup_errors", ())
         )[-8:]
-        if isinstance(owner, Program) and owner.recovery.cleanup_pending:
+        if isinstance(owner, _Owner) and owner.recovery.cleanup_pending:
             try:
                 owner.cleanup(timeout=0.5)
             except BaseException as cleanup_error:  # noqa: BLE001 - retain partial-start owners too.
                 failures = (*failures, _error_text(cleanup_error))[-8:]
-        if isinstance(owner, Program) and owner.recovery.cleanup_pending:
+        if isinstance(owner, _Owner) and owner.recovery.cleanup_pending:
             with self._lock:
                 run.owner = owner
                 run.recovery = owner.recovery
@@ -169,6 +222,8 @@ class _ProgramRuns:
                 run.status = "cleanup_required"
             return _ProgramRunError(str(error), run.run_id, failures, observation)
         self.retire(run)
+        if isinstance(error, exc.VersionTooLow):
+            return _unsupported(error)
         return _ProgramRunError(
             str(error), cleanup_errors=failures, observation=observation
         )
