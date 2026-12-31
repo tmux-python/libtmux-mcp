@@ -10,6 +10,7 @@
 | 3.12 | Supported |
 | 3.13 | Supported |
 | 3.14 | Supported |
+| 3.15 | Supported |
 | PyPy | Supported |
 
 ## tmux versions
