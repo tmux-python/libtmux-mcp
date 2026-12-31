@@ -6,10 +6,14 @@
 _Notes on upcoming releases will be added here_
 <!-- END PLACEHOLDER - ADD NEW CHANGELOG ENTRIES BELOW THIS LINE -->
 
-CI checks the MCP package, documentation, tests and build helpers with ty on Python
-3.11 and 3.15. MCP command calls use libtmux’s shared command interface and retain
-the original server, session, window or pane.
-([#164](https://github.com/tmux-python/libtmux-mcp/pull/164))
+## libtmux-mcp 0.1.0a23 (2026-12-31)
+
+libtmux-mcp 0.1.0a23 asks the user to confirm before a kill tool runs, on
+clients that support MCP elicitation. Hosts that render MCP Apps show
+{tooliconl}`snapshot-pane` as a live terminal screen ({ref}`pane-viewer`).
+This release requires Python 3.11 and libtmux 0.70.0, where `#` in names,
+titles and start directories reaches tmux as typed and an `@` user option
+reads back as the string tmux stores.
 
 ### Breaking changes
 
@@ -70,6 +74,13 @@ The port picker lists every libtmux.org port and links each one to its home
 page.
 
 ### Development
+
+**Type checks run with ty**
+
+CI checks the MCP package, documentation, tests and build helpers with ty on Python
+3.11 and 3.15. MCP command calls use libtmux’s shared command interface and retain
+the original server, session, window or pane.
+([#164](https://github.com/tmux-python/libtmux-mcp/pull/164))
 
 **The agent-facing tool surface is a snapshot**
 
